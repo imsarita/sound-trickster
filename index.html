@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sound Trickster V2 🤫✨</title>
+    <style>
+        :root {
+            --bg-color: #FFD93D;
+            --primary-color: #FF6B6B;
+            --secondary-color: #4D96FF;
+            --accent-color: #6BCB77;
+            --text-color: #2D3436;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Outfit', 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #game-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            transform: scale(0.9);
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
+        }
+
+        /* Start Screen */
+        #start-screen {
+            background: linear-gradient(135deg, var(--primary-color), #FF8E8E);
+            color: white;
+            cursor: pointer;
+        }
+
+        .tap-to-play {
+            font-size: clamp(2rem, 8vw, 4rem);
+            animation: pulse 2s infinite;
+            text-align: center;
+            font-weight: 900;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        /* Choice Screen */
+        .options-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+        }
+
+        .option-card {
+            width: clamp(100px, 25vw, 150px);
+            height: clamp(100px, 25vw, 150px);
+            background: white;
+            border-radius: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(3rem, 10vw, 5rem);
+            box-shadow: 0 15px 0 rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s, background-color 0.3s;
+        }
+
+        .option-card:active {
+            transform: translateY(10px) scale(0.95);
+            box-shadow: 0 5px 0 rgba(0,0,0,0.1);
+        }
+
+        /* Reveal Screen */
+        #reveal-target-container {
+            perspective: 1000px;
+            width: 300px;
+            height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .reveal-object {
+            font-size: 8rem;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Interaction Types */
+        .balloon {
+            width: 120px;
+            height: 150px;
+            background: var(--primary-color);
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset -10px -10px 20px rgba(0,0,0,0.2);
+        }
+        .balloon::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-bottom: 15px solid var(--primary-color);
+        }
+
+        .egg {
+            width: 120px;
+            height: 160px;
+            background: #FFF9E3;
+            border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset -5px -5px 15px rgba(0,0,0,0.05), 5px 5px 15px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        .egg-crack {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            pointer-events: none;
+            border-top: 4px dashed #D1C4E9;
+            top: 50%;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .coin {
+            width: 180px;
+            height: 180px;
+            background: #FFD700;
+            border: 10px solid #DAA520;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 5rem;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .scratch-container {
+            width: 250px;
+            height: 250px;
+            background: white;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            border: 10px solid rgba(255,255,255,0.5);
+        }
+        .scratch-mask {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #B0BEC5;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+        }
+        .scratch-tile {
+            background: #B0BEC5;
+            border: 1px solid rgba(0,0,0,0.1);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        .scratch-tile.hidden {
+            opacity: 0;
+            transform: scale(0);
+        }
+
+        /* Feedback UI */
+        .message {
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-top: 30px;
+            color: var(--text-color);
+            text-align: center;
+            min-height: 4rem;
+        }
+
+        .hint {
+            font-size: 1.2rem;
+            opacity: 0.6;
+            margin-top: 10px;
+        }
+
+        /* Particle System */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: particle-fly 0.6s forwards ease-out;
+        }
+
+        @keyframes particle-fly {
+            to {
+                transform: translate(var(--dx), var(--dy)) scale(0);
+                opacity: 0;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px) rotate(-2deg); }
+            75% { transform: translateX(5px) rotate(2deg); }
+        }
+
+        .animate-shake { animation: shake 0.2s infinite; }
+
+        /* Tactile Classes */
+        .tap-squash { animation: tap-squash 0.2s ease-out; }
+        @keyframes tap-squash {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.9, 1.1); }
+            100% { transform: scale(1); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <div class="tap-to-play">SOUND TRICKSTER 2<br>✨ 🤫 ✨<br><span style="font-size: 0.4em; opacity: 0.8;">TAP TO START</span></div>
+        </div>
+
+        <!-- Choice Screen -->
+        <div id="choice-screen" class="screen">
+            <div class="message">What was that? 👂</div>
+            <div class="options-container" id="options-grid"></div>
+            <div class="hint">Listen carefully...</div>
+        </div>
+
+        <!-- Interaction Screen -->
+        <div id="interaction-screen" class="screen">
+            <div id="interaction-container">
+                <div id="reveal-target-container"></div>
+            </div>
+            <div class="message" id="interaction-message">Tap to reveal!</div>
+        </div>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Procedural Sound Bank (15 sounds)
+        const Sounds = {
+            bark: () => playSimple(100, 40, 0.15, 'sawtooth'),
+            meow: () => {
+                const osc = audioCtx.createOscillator();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.2);
+                osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.5);
+                playNode(osc, 0.5);
+            },
+            chirp: () => { [0, 0.1, 0.2].forEach(d => playSimple(2000, 3000, 0.05, 'sine', d)); },
+            drill: () => playNoise(500, 0.8, 0.2),
+            cry: () => playModulated(300, 5, 50, 1),
+            bell: () => playSimple(880, 220, 1.5, 'sine', 0, 0.3),
+            train: () => { [0, 0.3, 0.6].forEach(d => playNoise(200, 0.2, 0.1, d)); },
+            robot: () => {
+                const osc = audioCtx.createOscillator();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(40, audioCtx.currentTime);
+                for(let i=0; i<10; i++) osc.frequency.setValueAtTime(40 + i*100, audioCtx.currentTime + i*0.05);
+                playNode(osc, 0.2);
+            },
+            roar: () => playNoise(150, 1.2, 0.5),
+            rocket: () => {
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(50, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 1);
+                playNode(osc, 0.2, 1);
+            },
+            horn: () => playSimple(300, 310, 0.5, 'square', 0, 0.2),
+            splash: () => playNoise(2000, 0.5, 0.4),
+            ufo: () => playModulated(1000, 20, 200, 1),
+            phone: () => { [0, 0.2, 0.6, 0.8].forEach(d => playSimple(440, 480, 0.15, 'sine', d)); },
+            laser: () => playSimple(2000, 100, 0.1, 'sawtooth'),
+            pop: () => playSimple(800, 100, 0.05, 'sine'),
+            ding: () => playSimple(1200, 1200, 0.2, 'sine', 0, 0.3),
+            success: () => playSimple(440, 880, 0.3, 'sine')
+        };
+
+        function playSimple(f1, f2, dur, type, delay=0, vol=0.5) {
+            const osc = audioCtx.createOscillator();
+            osc.type = type;
+            osc.frequency.setValueAtTime(f1, audioCtx.currentTime + delay);
+            osc.frequency.exponentialRampToValueAtTime(f2, audioCtx.currentTime + delay + dur);
+            playNode(osc, vol, dur, delay);
+        }
+
+        function playNoise(f, dur, vol, delay=0) {
+            const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            for(let i=0; i<data.length; i++) data[i] = Math.random()*2-1;
+            const src = audioCtx.createBufferSource();
+            src.buffer = buf;
+            const filter = audioCtx.createBiquadFilter();
+            filter.frequency.setValueAtTime(f, audioCtx.currentTime + delay);
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + delay + dur);
+            src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+            src.start(audioCtx.currentTime + delay);
+        }
+
+        function playModulated(f, lf, depth, dur) {
+            const osc = audioCtx.createOscillator();
+            const lfo = audioCtx.createOscillator();
+            const lfoG = audioCtx.createGain();
+            lfo.frequency.setValueAtTime(lf, audioCtx.currentTime);
+            lfoG.gain.setValueAtTime(depth, audioCtx.currentTime);
+            osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+            lfo.connect(lfoG); lfoG.connect(osc.frequency);
+            playNode(osc, 0.2, dur); lfo.start(); lfo.stop(audioCtx.currentTime + dur);
+        }
+
+        function playNode(node, vol, dur=0.5, delay=0) {
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+            g.gain.linearRampToValueAtTime(0, audioCtx.currentTime + delay + dur);
+            node.connect(g); g.connect(audioCtx.destination);
+            node.start(audioCtx.currentTime + delay); node.stop(audioCtx.currentTime + delay + dur);
+        }
+
+        const Bank = [
+            { id: 'bark', emoji: '🐶', options: ['🐶', '🐦', '🚜'], trickle: '🐦' },
+            { id: 'meow', emoji: '🐱', options: ['🐱', '👶', '🐶'], trickle: '👶' },
+            { id: 'chirp', emoji: '🐦', options: ['🐦', '🚧', '🐱'], trickle: '🚧' },
+            { id: 'drill', emoji: '🚧', options: ['🚧', '🦁', '🚀'], trickle: '🦁' },
+            { id: 'cry', emoji: '👶', options: ['👶', '🐶', '🔔'], trickle: '🐶' },
+            { id: 'bell', emoji: '🔔', options: ['🔔', '🎺', '📞'], trickle: '🎺' },
+            { id: 'train', emoji: '🚂', options: ['🚂', '🚀', '💦'], trickle: '🚀' },
+            { id: 'robot', emoji: '🤖', options: ['🤖', '🛸', '💡'], trickle: '🛸' },
+            { id: 'roar', emoji: '🦁', options: ['🦁', '🐱', '🦖'], trickle: '🦖' },
+            { id: 'rocket', emoji: '🚀', options: ['🚀', '🚂', '🛸'], trickle: '🛸' },
+            { id: 'ufo', emoji: '🛸', options: ['🛸', '🤖', '🚀'], trickle: '🤖' },
+            { id: 'phone', emoji: '📞', options: ['📞', '🔔', '🎺'], trickle: '🔔' },
+            { id: 'laser', emoji: '🔫', options: ['🔫', '🚀', '🤖'], trickle: '🚀' }
+        ];
+
+        let history = [];
+        let currentItem = null;
+        let isTrickRound = false;
+
+        function spawnParticles(x, y, color, count=8) {
+            for(let i=0; i<count; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = x + 'px';
+                p.style.top = y + 'px';
+                p.style.background = color;
+                p.style.width = p.style.height = (Math.random()*8+4) + 'px';
+                const dx = (Math.random()-0.5)*200;
+                const dy = (Math.random()-0.5)*200;
+                p.style.setProperty('--dx', dx + 'px');
+                p.style.setProperty('--dy', dy + 'px');
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 600);
+            }
+        }
+
+        function triggerTactile(el, x, y) {
+            el.classList.remove('tap-squash');
+            void el.offsetWidth;
+            el.classList.add('tap-squash');
+            spawnParticles(x, y, 'rgba(255,255,255,0.8)');
+        }
+
+        function startRound() {
+            let available = Bank.filter(b => !history.includes(b.id));
+            if(available.length === 0) { history = []; available = Bank; }
+            currentItem = available[Math.floor(Math.random() * available.length)];
+            history.push(currentItem.id);
+            if(history.length > 5) history.shift();
+
+            isTrickRound = Math.random() < 0.4;
+            
+            document.body.style.backgroundColor = `hsl(${Math.random()*360}, 70%, 80%)`;
+            
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+            const opts = [...currentItem.options].sort(() => Math.random()-0.5);
+            opts.forEach(o => {
+                const btn = document.createElement('div');
+                btn.className = 'option-card';
+                btn.innerText = o;
+                btn.onclick = (e) => {
+                    triggerTactile(btn, e.clientX, e.clientY);
+                    Sounds.pop();
+                    handleChoice();
+                };
+                grid.appendChild(btn);
+            });
+
+            // Show screen first, then wait for transition/render before playing sound
+            showScreen('choice-screen');
+            
+            setTimeout(() => {
+                Sounds[currentItem.id]();
+            }, 800); // Increased delay to ensure toddler sees options first
+        }
+
+
+        function handleChoice() {
+            setTimeout(() => {
+                setupInteraction();
+                showScreen('interaction-screen');
+            }, 300);
+        }
+
+        function setupInteraction() {
+            const types = ['balloon', 'egg', 'bubble', 'coin', 'scratch'];
+            const type = types[Math.floor(Math.random()*types.length)];
+            const container = document.getElementById('reveal-target-container');
+            container.innerHTML = '';
+            const msg = document.getElementById('interaction-message');
+            msg.innerText = "Tap to reveal! ✨";
+
+            let taps = 0;
+            const target = document.createElement('div');
+            target.className = `reveal-object ${type}`;
+
+            if(type === 'balloon') {
+                target.onclick = (e) => {
+                    taps++;
+                    triggerTactile(target, e.clientX, e.clientY);
+                    Sounds.pop();
+                    target.style.transform = `scale(${1 + taps*0.3})`;
+                    if(taps >= 3) finalizeReveal(target);
+                };
+            } else if(type === 'egg') {
+                target.innerText = '🥚';
+                target.onclick = (e) => {
+                    taps++;
+                    triggerTactile(target, e.clientX, e.clientY);
+                    Sounds.bark();
+                    target.classList.add('animate-shake');
+                    setTimeout(() => target.classList.remove('animate-shake'), 200);
+                    if(taps >= 3) finalizeReveal(target);
+                };
+            } else if(type === 'bubble') {
+                target.className = 'reveal-object';
+                for(let i=0; i<5; i++) {
+                    const b = document.createElement('div');
+                    b.className = 'balloon'; // use same circle style
+                    b.style.width = '60px'; b.style.height = '60px';
+                    b.style.position = 'absolute';
+                    b.style.left = (Math.random()*200 - 100) + 'px';
+                    b.style.top = (Math.random()*200 - 100) + 'px';
+                    b.style.background = 'rgba(255,255,255,0.4)';
+                    b.onclick = (e) => {
+                        e.stopPropagation();
+                        Sounds.pop();
+                        triggerTactile(b, e.clientX, e.clientY);
+                        b.style.opacity = '0';
+                        setTimeout(() => b.remove(), 200);
+                        taps++;
+                        if(taps >= 5) finalizeReveal(target);
+                    };
+                    target.appendChild(b);
+                }
+            } else if(type === 'coin') {
+                target.className = 'reveal-object coin';
+                target.innerText = '❓';
+                target.onclick = (e) => {
+                    Sounds.ding();
+                    triggerTactile(target, e.clientX, e.clientY);
+                    target.style.transform = 'rotateY(720deg)';
+                    setTimeout(() => finalizeReveal(target), 400);
+                };
+            } else if(type === 'scratch') {
+                target.className = 'scratch-container';
+                const mask = document.createElement('div');
+                mask.className = 'scratch-mask';
+                for(let i=0; i<16; i++) {
+                    const tile = document.createElement('div');
+                    tile.className = 'scratch-tile';
+                    tile.onclick = (e) => {
+                        e.stopPropagation();
+                        tile.classList.add('hidden');
+                        Sounds.pop();
+                        taps++;
+                        if(taps >= 10) finalizeReveal(target);
+                    };
+                    mask.appendChild(tile);
+                }
+                target.appendChild(mask);
+                const inner = document.createElement('div');
+                inner.style.fontSize = '5rem';
+                inner.innerText = '❓';
+                target.appendChild(inner);
+            }
+
+            container.appendChild(target);
+        }
+
+        function finalizeReveal(target) {
+            const resEmoji = isTrickRound ? currentItem.trickle : currentItem.emoji;
+            const msg = document.getElementById('interaction-message');
+            
+            // Mischief Layer - Show "Correct!" first, then flip
+            msg.innerText = "Correct! ✨";
+            
+            setTimeout(() => {
+                if(isTrickRound) {
+                    msg.innerText = "Oops! Trickster! 🤪";
+                    // Play sound AFTER the flip/message change
+                    setTimeout(() => Sounds[currentItem.id](), 100);
+                } else {
+                    Sounds.success();
+                }
+                
+                target.innerHTML = `<div style="font-size: 8rem; animation: pulse 0.5s infinite">${resEmoji}</div>`;
+                spawnParticles(window.innerWidth/2, window.innerHeight/2, 'gold', 30);
+                
+                setTimeout(() => {
+                    startRound();
+                }, 2000);
+            }, 800); // Longer delay to build suspense and ensure visual focus
+        }
+
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        document.getElementById('start-screen').onclick = () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            startRound();
+        };
+
+    </script>
+</body>
+</html>
